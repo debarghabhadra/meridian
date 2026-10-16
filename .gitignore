@@ -1,0 +1,20 @@
+# databases hold uploaded survey data: never commit them
+*.db
+*.db-journal
+data/uploads/
+# real survey exports: keep them out of the repository (put them in data/real/ or name them real_*.csv)
+data/real/
+real_*.csv
+*_real.csv
+# environment and secrets
+.env
+.env.*
+# Python / OS / editor noise
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/
+node_modules/

@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+**/__pycache__
+*.pyc
+*.db
+*.db-journal
+.env
+.env.*
+docs
+tests
+data/real
+real_*.csv
+*_real.csv
