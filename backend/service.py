@@ -207,6 +207,27 @@ def login(user, q, body):
     return {"token": token, "user": u}
 
 
+@route("GET", "auth/config", public=True)
+def auth_config(user, q, body):
+    return {"demo": bool(C.PUBLIC_DEMO)}
+
+
+@route("POST", "auth/demo", public=True)
+def demo(user, q, body):
+    """One-click read-only sign-in for visitors. Refused unless MERIDIAN_PUBLIC_DEMO=1, and never when real data is loaded."""
+    if not C.PUBLIC_DEMO:
+        raise ApiError(404, "Not found")
+    if _active()["provenance"] == "real":
+        raise ApiError(403, "The public demo is disabled while real data is loaded.")
+    try:
+        token, u = auth.demo_login()
+    except RuntimeError:
+        raise ApiError(429, "Too many demo sessions started. Try again in a few minutes.")
+    except PermissionError:
+        raise ApiError(404, "Not found")
+    return {"token": token, "user": u}
+
+
 @route("GET", "meta")
 def meta(user, q, body):
     dims = [{"key": k, "label": v[1], "quasi_identifier": k in C.QUASI_IDENTIFIERS} for k, v in C.DIMENSIONS.items()]
@@ -721,6 +742,8 @@ def query_overview(user, q, body):
 
 @route("POST", "account/password")
 def account_password(user, q, body):
+    if user.get("demo"):
+        raise ApiError(403, "The shared demo account cannot be changed.")
     if not isinstance(body, dict) or not isinstance(body.get("old_password"), str) or not isinstance(body.get("new_password"), str):
         raise ApiError(400, "old_password and new_password are required")
     try:

@@ -602,6 +602,7 @@ const TABS = {
     const old = h("input", { type: "password", id: "pw-old", autocomplete: "current-password" }), nw = h("input", { type: "password", id: "pw-new", autocomplete: "new-password" });
     const again = h("input", { type: "password", id: "pw-again", autocomplete: "new-password" }), msg = h("div", { id: "pw-msg", role: "status" });
     const say = (text, ok) => { clear(msg).appendChild(h("div", { class: ok ? "okbox card" : "banner", role: "alert" }, text)); };
+    if (state.user && state.user.demo) { box.appendChild(h("div", { class: "card" }, h("h3", {}, "Demo account"), Note("You are using the shared read-only demo. It has no password and cannot be changed. Sign out to use your own account."))); return; }
     box.appendChild(h("div", { class: "card" }, h("h3", {}, "Change password"),
       Note("Use at least 10 characters. The published demo passwords are not accepted. Changing it signs out every other session."),
       h("div", { class: "uploadform" }, h("label", {}, "Current password", old), h("label", {}, "New password", nw), h("label", {}, "Repeat new password", again),
@@ -835,17 +836,28 @@ function renderLogin(err) {
   const email = h("input", { id: "email", type: "email", autocomplete: "username", required: true });
   const pw = h("input", { id: "password", type: "password", autocomplete: "current-password", required: true });
   const msg = h("div", { id: "login-error", role: "alert", class: "error" }, err || "");
+  const demoBox = h("div", { id: "demo-box" });
   const form = h("form", { class: "card login", id: "login-form" }, h("h1", {}, "Meridian"), h("p", { class: "muted" }, "Student well-being analytics that never identify a student."),
-    h("label", {}, "Email", email), h("label", {}, "Password", pw), msg, h("button", { class: "btn", type: "submit" }, "Sign in"));
+    demoBox, h("label", {}, "Email", email), h("label", {}, "Password", pw), msg, h("button", { class: "btn", type: "submit" }, "Sign in"));
+  const enter = (r) => { state.token = r.token; state.user = r.user; sessionStorage.setItem("m_token", r.token); return boot(); };
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    try {
-      const r = await api("auth/login", null, { method: "POST", body: { email: email.value, password: pw.value } });
-      state.token = r.token; state.user = r.user; sessionStorage.setItem("m_token", r.token);
-      await boot();
-    } catch (ex) { msg.textContent = ex.message; }
+    try { await enter(await api("auth/login", null, { method: "POST", body: { email: email.value, password: pw.value } })); }
+    catch (ex) { msg.textContent = ex.message; }
   });
   clear(root).appendChild(h("div", { class: "center" }, form));
+  api("auth/config", null).then((c) => {
+    if (!c || !c.demo) return;
+    const btn = h("button", { class: "btn", type: "button", id: "demo-start" }, "Try the demo");
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; btn.textContent = "Opening the demo...";
+      try { await enter(await api("auth/demo", null, { method: "POST", body: {} })); }
+      catch (ex) { msg.textContent = ex.message; btn.disabled = false; btn.textContent = "Try the demo"; }
+    });
+    demoBox.appendChild(btn);
+    demoBox.appendChild(h("p", { class: "muted", id: "demo-note" }, "No sign-in needed. Read-only, with synthetic data (5,000+ responses). The first load can take up to a minute."));
+    demoBox.appendChild(h("p", { class: "muted", id: "demo-or" }, "Or sign in with your account:"));
+  }).catch(() => {});
 }
 
 async function boot() {

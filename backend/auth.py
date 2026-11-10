@@ -60,6 +60,11 @@ def init(default_scope=None, provenance=None):
             row = con.execute("SELECT salt, pw_hash, iters FROM users WHERE email=?", (email,)).fetchone()
             if row and hmac.compare_digest(_hash(pw, row[0], row[2] or 120000), row[1]):
                 con.execute("UPDATE users SET must_change=1 WHERE email=?", (email,))
+    if C.PUBLIC_DEMO:                                          # one read-only visitor account; nobody knows its password
+        if not con.execute("SELECT 1 FROM users WHERE email=?", (C.DEMO_EMAIL,)).fetchone():
+            salt = os.urandom(16)
+            con.execute("INSERT INTO users (email, salt, pw_hash, role, name, program_scope, iters, must_change) VALUES (?,?,?,?,?,?,?,0)",
+                        (C.DEMO_EMAIL, salt, _hash(os.urandom(24).hex(), salt, C.PBKDF2_ITERS), "researcher", "Demo visitor", None, C.PBKDF2_ITERS))
     if provenance and default_scope and not con.execute("SELECT 1 FROM scopes LIMIT 1").fetchone():
         for (email, scope) in con.execute("SELECT email, program_scope FROM users WHERE role='academic_coordinator' AND program_scope IS NOT NULL").fetchall():
             con.execute("INSERT OR IGNORE INTO scopes VALUES (?,?,?)", (email, provenance, scope))
@@ -102,7 +107,8 @@ def audit(actor, action, detail=""):
 def rate_check(email):
     now = time.time()
     _QUERIES[email] = [t for t in _QUERIES[email] if now - t < C.RATE_WINDOW_S]
-    if len(_QUERIES[email]) >= C.RATE_LIMIT_QUERIES:
+    limit = C.RATE_LIMIT_QUERIES * (5 if email == C.DEMO_EMAIL else 1)     # all demo visitors share one account
+    if len(_QUERIES[email]) >= limit:
         raise RuntimeError("rate")
     _QUERIES[email].append(now)
 
@@ -156,6 +162,29 @@ def login(email, password):
     return _token(email, row[2], row[3], row[5] or 1), user
 
 
+_DEMO_STARTS = []
+
+
+def demo_login():
+    """Sign in as the shared read-only visitor (only when MERIDIAN_PUBLIC_DEMO=1). Returns (token, user_dict).
+    Raises PermissionError when the demo is off / unavailable and RuntimeError('rate') when started too often."""
+    if not C.PUBLIC_DEMO:
+        raise PermissionError("demo off")
+    now = time.time()
+    _DEMO_STARTS[:] = [t for t in _DEMO_STARTS if now - t < WINDOW_S]
+    if len(_DEMO_STARTS) >= 120:
+        raise RuntimeError("rate")
+    _DEMO_STARTS.append(now)
+    con = connect()
+    row = con.execute("SELECT role, name, token_version FROM users WHERE email=? AND disabled=0", (C.DEMO_EMAIL,)).fetchone()
+    con.close()
+    if row is None:
+        raise PermissionError("demo unavailable")
+    audit(C.DEMO_EMAIL, "demo_login")
+    user = {"email": C.DEMO_EMAIL, "role": row[0], "name": row[1], "scope": None, "must_change_password": False, "demo": True}
+    return _token(C.DEMO_EMAIL, row[0], row[1], row[2] or 1), user
+
+
 def verify(auth_header):
     """Authorization header -> user dict, or None. Checks the account still exists/enabled and the token is current."""
     if not auth_header or not auth_header.lower().startswith("bearer "):
@@ -171,7 +200,8 @@ def verify(auth_header):
     con.close()
     if row is None or row[4] or (row[2] or 1) != c.get("ver", 1) or row[0] != c["role"]:
         return None
-    return {"email": c["email"], "role": row[0], "name": row[1], "scope": None, "must_change_password": bool(row[3])}
+    return {"email": c["email"], "role": row[0], "name": row[1], "scope": None, "must_change_password": bool(row[3]),
+            "demo": c["email"] == C.DEMO_EMAIL}
 
 
 def change_password(email, old, new):

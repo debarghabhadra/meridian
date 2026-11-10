@@ -97,7 +97,7 @@ pre { background: var(--alt); padding: 12px; border-radius: var(--r-ctl); overfl
 .okbox { background: var(--teal-50); border-color: #A9DDD4; } .okbox ul { margin: 0; padding-left: 18px; }
 .center { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--navy); }
 .login { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; padding: 28px; } .login .error { color: var(--clay-700); min-height: 18px; font-size: 13px; }
-.login h1 { margin-bottom: 0; }
+.login h1 { margin-bottom: 0; } #demo-box { display: flex; flex-direction: column; gap: 8px; } #demo-box .muted { margin: 0; font-size: 13px; } #demo-box #demo-or { padding-top: 6px; border-top: 1px solid var(--border); margin-top: 4px; }
 .verdict { font-size: 13px; margin: 8px 0 0; } .ci { color: var(--muted); font-size: 11px; white-space: nowrap; }
 table.kv { table-layout: fixed; } table.kv th { width: 44%; font-weight: 400; border-bottom-color: var(--border); overflow-wrap: anywhere; } table.kv td { font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .fx { letter-spacing: .01em; } .fx i, td i, th i { font-style: italic; } .ov { text-decoration: overline; font-style: italic; } .fx sub { font-size: .75em; line-height: 0; }

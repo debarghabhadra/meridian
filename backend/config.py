@@ -23,6 +23,8 @@ PRODUCTION = ENV == "production"
 HOST = os.getenv("MERIDIAN_HOST", "0.0.0.0" if PRODUCTION else "127.0.0.1")
 PORT = int(os.getenv("PORT") or os.getenv("MERIDIAN_PORT") or 8000)   # PORT is what most hosting platforms set
 SEED_DEMO_USERS = os.getenv("MERIDIAN_DEMO_USERS", "0" if PRODUCTION else "1") == "1"   # the four published demo accounts
+PUBLIC_DEMO = os.getenv("MERIDIAN_PUBLIC_DEMO", "0") == "1"           # 1 = the sign-in page offers "Try the demo" (read-only, synthetic data only)
+DEMO_EMAIL = "visitor@meridian.local"
 ADMIN_EMAIL = os.getenv("MERIDIAN_ADMIN_EMAIL", "")                   # first admin account for a production database
 ADMIN_PASSWORD = os.getenv("MERIDIAN_ADMIN_PASSWORD", "")
 MINING_SCOPED = os.getenv("MERIDIAN_MINING_SCOPED", "0") == "1"  # 1 = coordinators mine only their program

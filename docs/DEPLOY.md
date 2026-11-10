@@ -14,6 +14,7 @@ Copy `.env.example` and fill it in (or set the same variables in your hosting pl
 | `MERIDIAN_ADMIN_EMAIL`, `MERIDIAN_ADMIN_PASSWORD` | The first administrator, created when the database is new (password 10+ characters). |
 | `MERIDIAN_DB` | Path of the SQLite database. Put it on a persistent disk or volume, or every restart starts empty. |
 | `PORT` | Port to listen on (most platforms set it for you; default 8000). |
+| `MERIDIAN_PUBLIC_DEMO=1` | Optional: adds a "Try the demo" button to the sign-in page. It signs visitors in as a shared read-only account (no password, cannot change settings, no Admin page). The server refuses it while real data is loaded. Use only with synthetic data. |
 | `MERIDIAN_DEMO_USERS=1` | Optional: also create the four demo accounts (for a public demo only; the app shows a warning until their passwords are changed). |
 
 In production the server refuses to start if the secret is missing or short, if password hashing was weakened,
